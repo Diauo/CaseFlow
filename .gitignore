@@ -1,0 +1,7 @@
+**/bin/
+**/obj/
+refs/
+dist/
+.nuget/
+__pycache__/
+*.pyc

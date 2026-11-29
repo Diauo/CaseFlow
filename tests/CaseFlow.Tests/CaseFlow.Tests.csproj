@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup><Compile Include="../../src/Shared/*.cs" Link="Shared/%(Filename)%(Extension)" /></ItemGroup>
+  <ItemGroup><Reference Include="Newtonsoft.Json"><HintPath>../../refs/client/Newtonsoft.Json.dll</HintPath></Reference></ItemGroup>
+  <ItemGroup><Compile Include="../../src/CaseFlow.Client/WhitelistPanelState.cs" Link="Client/WhitelistPanelState.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../src/CaseFlow.Client/CaseBadgeModel.cs" Link="Client/CaseBadgeModel.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../src/CaseFlow.Client/QuickStackText.cs" Link="Client/QuickStackText.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../src/CaseFlow.Client/Loc.cs" Link="Client/Loc.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../src/CaseFlow.Client/StackProof.cs" Link="Client/StackProof.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../src/CaseFlow.Client/StackUiPolicy.cs" Link="Client/StackUiPolicy.cs" /></ItemGroup>
+</Project>
