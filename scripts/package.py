@@ -6,10 +6,9 @@ ROOT=Path(__file__).resolve().parents[1]
 VERSION='1.0.0'
 def sha(data):return hashlib.sha256(data).hexdigest()
 def archive(component,binary,target):
-    payload={target:binary.read_bytes(),'README.md':(ROOT/'README.md').read_bytes(),'LICENSE':(ROOT/'LICENSE').read_bytes()}
+    # Ship the plugin binary and nothing else: no README, no license, no manifest.
+    payload={target:binary.read_bytes()}
     if not payload[target].startswith(b'MZ') or len(payload[target])<1024:raise RuntimeError(f'Invalid/missing binary: {binary}')
-    manifest={'project':'CaseFlow','displayName':'CaseFlow - Quick Stack to Cases','version':VERSION,'component':component,'spt':'4.1.6','eft':'0.16.9.40743','status':'release','files':{name:sha(data) for name,data in payload.items()}}
-    payload['MANIFEST.json']=json.dumps(manifest,ensure_ascii=False,indent=2).encode()
     output=ROOT/'dist'/f'CaseFlow-{VERSION}-{component}.zip'
     with zipfile.ZipFile(output,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
         for name,data in sorted(payload.items()):
@@ -17,8 +16,8 @@ def archive(component,binary,target):
     with zipfile.ZipFile(output) as z:
         assert z.testzip() is None
         assert set(z.namelist())==set(payload)
-        for name,digest in manifest['files'].items():assert sha(z.read(name))==digest
-    return {'name':output.name,'sha256':sha(output.read_bytes()),'bytes':output.stat().st_size,'dllSha256':manifest['files'][target]}
+        assert sha(z.read(target))==sha(payload[target])
+    return {'name':output.name,'sha256':sha(output.read_bytes()),'bytes':output.stat().st_size,'dllSha256':sha(payload[target])}
 def main():
     (ROOT/'dist').mkdir(exist_ok=True)
     products=[archive('client',ROOT/'src/CaseFlow.Client/bin/Release/netstandard2.1/CaseFlow.Client.dll','BepInEx/plugins/CaseFlow/CaseFlow.Client.dll'),archive('server',ROOT/'src/CaseFlow.Server/bin/Release/net10.0/CaseFlow.Server.dll','SPT_Runtime/user/mods/CaseFlow/CaseFlow.Server.dll')]
