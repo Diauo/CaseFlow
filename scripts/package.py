@@ -9,7 +9,7 @@ def archive(component,binary,target):
     # Ship the plugin binary and nothing else: no README, no license, no manifest.
     payload={target:binary.read_bytes()}
     if not payload[target].startswith(b'MZ') or len(payload[target])<1024:raise RuntimeError(f'Invalid/missing binary: {binary}')
-    output=ROOT/'dist'/f'CaseFlow-{VERSION}-{component}.zip'
+    output=ROOT/'dist'/(f'CaseFlow-{VERSION}.zip' if component is None else f'CaseFlow-{VERSION}-{component}.zip')
     with zipfile.ZipFile(output,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
         for name,data in sorted(payload.items()):
             info=zipfile.ZipInfo(name,(1980,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED;info.external_attr=0o100644<<16;z.writestr(info,data)
@@ -20,7 +20,8 @@ def archive(component,binary,target):
     return {'name':output.name,'sha256':sha(output.read_bytes()),'bytes':output.stat().st_size,'dllSha256':sha(payload[target])}
 def main():
     (ROOT/'dist').mkdir(exist_ok=True)
-    products=[archive('client',ROOT/'src/CaseFlow.Client/bin/Release/netstandard2.1/CaseFlow.Client.dll','BepInEx/plugins/CaseFlow/CaseFlow.Client.dll'),archive('server',ROOT/'src/CaseFlow.Server/bin/Release/net10.0/CaseFlow.Server.dll','SPT_Runtime/user/mods/CaseFlow/CaseFlow.Server.dll')]
+    # The client is the complete mod. The optional server component is not published.
+    products=[archive(None,ROOT/'src/CaseFlow.Client/bin/Release/netstandard2.1/CaseFlow.Client.dll','BepInEx/plugins/CaseFlow/CaseFlow.Client.dll')]
     (ROOT/'dist/SHA256SUMS').write_text(''.join(f"{x['sha256']}  {x['name']}\n" for x in products))
     sources={str(p.relative_to(ROOT)):sha(p.read_bytes()) for folder in ('src','tests') for p in (ROOT/folder).rglob('*') if p.is_file() and not {'bin','obj','__pycache__'}.intersection(p.parts)}
     for name in ('Directory.Build.props','NuGet.Config','build.sh','scripts/package.py','README.md','LICENSE'):

@@ -22,13 +22,11 @@ The interface is a clone of Tarkov's own container window and buttons — same f
 
 Close EFT first.
 
-1. Extract the client archive into your SPT game root. The only payload is:
+1. Extract `CaseFlow-1.0.0.zip` into your SPT game root. The only payload is:
    `BepInEx/plugins/CaseFlow/CaseFlow.Client.dll`
-2. Optional server component (stores configuration only, moves no items):
-   `SPT_Runtime/user/mods/CaseFlow/CaseFlow.Server.dll` — extract on the machine hosting the server, then restart it in a maintenance window.
-3. Configuration lives in `BepInEx/config/com.caseflow.quickstack*`. Keep those files to preserve rules across upgrades.
+2. Configuration lives in `BepInEx/config/com.caseflow.quickstack*`. Keep those files to preserve rules across upgrades.
 
-Client-only use is fully supported; the server part is optional and independent.
+That is the whole mod — nothing else to install.
 
 ## First use
 
@@ -56,15 +54,12 @@ When several cases qualify, exact whitelist matches win over generalized ones; w
 
 Working GUID: `com.caseflow.quickstack`.
 
-- With the server component: `SPT_Runtime/user/profileData/<profileId>/com.caseflow.quickstack.json` via the native `ProfileDataService`.
-- Without it: `BepInEx/config/com.caseflow.quickstack/<key>/<profileId>.json`.
+- Storage: `BepInEx/config/com.caseflow.quickstack/<key>/<profileId>.json`.
 - Hotkey and debug switches: `BepInEx/config/com.caseflow.quickstack.cfg`.
 
-One authority per session. Only a confirmed unknown ping route selects local storage — timeouts, disconnects, malformed responses and failed reads or writes never silently switch authority. A save counts only when its revision is acknowledged.
+Saves are written as an atomic flushed temp file plus rename, and a save counts only when its revision is acknowledged.
 
-Every edit is also written to a `.pending-local.json` / `.pending-server.json` recovery journal. The journal is **not** a fallback authority and is never uploaded automatically; if it differs from the saved rules you are asked which one to keep. Transient failures retry in the background with a capped delay. On a revision conflict, automatic retries stop and you get explicit choices — no silent merge or overwrite.
-
-Installing the server component does not migrate existing local rules; the two stores stay independent. SPT's normal `user/profiles` backup does not include `user/profileData`, so back that directory up separately.
+Every edit is also written to a `.pending-local.json` recovery journal. The journal is **not** a fallback authority; if it differs from the saved rules you are asked which one to keep. Transient failures retry in the background with a capped delay. On a revision conflict, automatic retries stop and you get explicit choices — no silent merge or overwrite.
 
 ## Behaviour when things go wrong
 
@@ -74,18 +69,17 @@ If a submitted operation gets no terminal result within 30 seconds, the batch en
 
 ## Uninstall
 
-Close EFT, then delete `BepInEx/plugins/CaseFlow/`. CaseFlow adds no fields to your profile or items, so removing it never requires deleting game items. The optional server DLL can be removed with the server stopped.
+Close EFT, then delete `BepInEx/plugins/CaseFlow/`. CaseFlow adds no fields to your profile or items, so removing it never requires deleting game items.
 
 ## Build from source
 
-Requires .NET SDK 10 (client targets `netstandard2.1`, optional server targets `net10.0`).
+Requires .NET SDK 10 (`netstandard2.1` client, `net10.0` tests).
 
 1. Put legally obtained SPT 4.1.6 reference assemblies in `refs/client/` — the matching `hollowed.dll` (assembly identity `Assembly-CSharp`), BepInEx/Harmony/SPT libraries and the Unity dependencies the project references. Reference binaries are deliberately not distributed here.
-2. Populate the NuGet cache for the pinned server dependencies `SPTarkov.Common`, `SPTarkov.DI`, `SPTarkov.Server.Core` `4.1.2`. `NuGet.Config` clears remote sources for repeatable offline builds.
-3. Run `DOTNET=/path/to/dotnet bash build.sh`. Builds, tests and packaging must all pass; the script never deploys or restarts anything.
-4. Archives and checksums land in `dist/`.
+2. Run `DOTNET=/path/to/dotnet bash build.sh`. Builds, tests and packaging must all pass; the script never deploys or restarts anything.
+3. `dist/CaseFlow-1.0.0.zip` and its checksum land in `dist/`.
 
-On Windows, `build-client.cmd` builds only the client, which is all a UI change needs.
+On Windows, `build-client.cmd` builds only the client, which is all a UI change needs. The unpackaged `src/CaseFlow.Server` project is an unused storage backend and is not part of a release.
 
 ## Verification boundary
 

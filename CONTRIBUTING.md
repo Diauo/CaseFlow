@@ -8,7 +8,7 @@ Public mirror of the CaseFlow source. Player-facing documentation lives in
 ```
 src/Shared/            schema, storage, matching, batch gating — no Unity types
 src/CaseFlow.Client/   BepInEx plugin: native UI, patches, quick-stack pipeline
-src/CaseFlow.Server/   optional SPT server mod; stores configuration only
+src/CaseFlow.Server/   unused server-side storage backend; not released
 tests/CaseFlow.Tests/  .NET unit tests (net10.0)
 tests/*.py             source contracts — static checks over the C# tree
 scripts/package.py     deterministic release archives
@@ -26,14 +26,14 @@ pipeline and the batch safety gate.
 DOTNET=/path/to/dotnet bash build.sh
 ```
 
-Client targets `netstandard2.1`; tests and the optional server target
-`net10.0` and therefore need .NET SDK 10. On Windows, `build-client.cmd`
-builds only the client, which is enough for UI work.
+Client targets `netstandard2.1`; tests target `net10.0` and therefore need
+.NET SDK 10. On Windows, `build-client.cmd` builds only the client, which is
+enough for UI work.
 
 Reference assemblies are **not** in this repository. Put legally obtained
 SPT 4.1.6 assemblies in `refs/client/` before building (see README).
-`NuGet.Config` clears remote sources, so the pinned server dependencies must
-already be in the local NuGet cache.
+`NuGet.Config` clears remote sources. Only the client is needed for a release;
+`src/CaseFlow.Server` is not built by `build.sh`.
 
 ## Source contracts
 
