@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BepInEx.Unity.IL2CPP.Utils;
 using Comfort.Common;
 using EFT;
 using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
+using Il2CppInterop.Runtime.Attributes;
 using TMPro;
 using UnityEngine;
 using Object=UnityEngine.Object;
@@ -19,15 +21,16 @@ public sealed partial class Plugin
  internal int UiEpoch=>epoch;
  internal long UiVersion=>uiRevision;
  internal bool UiEditable=>Ready&&!Running&&!loading&&recoverable==null;
+ internal bool HasPendingException=>!Ready||recoverable!=null||conflictRevision.HasValue;
  internal string UiFooter=>recoverable!=null?Loc.T("等待选择编辑恢复方式","Waiting for you to choose how to restore edits"):conflictRevision.HasValue?Loc.T("保存版本冲突 · 当前编辑已保留","Save version conflict · current edits kept"):saveError!=null?Loc.T("尚未保存 · 编辑已保留，将自动重试","Not saved · edits kept, will retry automatically"):saving?Loc.T("正在后台保存…","Saving in the background…"):Dirty?Loc.T("修改已生效 · 等待自动保存","Changes applied · waiting for autosave"):Loc.T("修改即时生效 · 自动保存","Changes apply instantly · autosaved");
  internal string UiExceptionKey=>$"{Ready}|{loading}|{saving}|{Running}|{AutomaticBlocked}|{recoverable!=null}|{conflictRevision}|{reviewedRevision}|{saveError}|{uiWarning}|{(!Ready?Message:"")}";
- internal bool CurrentUiCase(CompoundItem box)=>ValidCase(box)&&Cases().Any(current=>ReferenceEquals(current,box));
- internal bool CaseIdentityConflict(CompoundItem box)=>Document.containers.TryGetValue(box.Id,out var rule)&&rule.templateId!=box.StringTemplateId;
- bool EnsureNativeUi(bool explicitRetry=false)
+ [HideFromIl2Cpp] internal bool CurrentUiCase(CompoundItem box)=>ValidCase(box)&&Cases().Any(current=>Il2CppCompat.Same(current,box));
+ [HideFromIl2Cpp] internal bool CaseIdentityConflict(CompoundItem box)=>Document.containers.TryGetValue(box.Id,out var rule)&&rule.templateId!=box.StringTemplateId;
+ [HideFromIl2Cpp] bool EnsureNativeUi(bool explicitRetry=false)
  {
   var context=ItemUiContext.Instance;
   if(!InStash||context==null||context._infoWindowsContainer==null)return false;
-  if(uiKit!=null&&topRoot!=null&&uiScreen==Screen&&uiKit.Context==context)return true;
+  if(uiKit!=null&&topRoot!=null&&Il2CppCompat.Same(uiScreen,Screen)&&Il2CppCompat.Same(uiKit.Context,context))return true;
   if(uiAttempted&&!explicitRetry)return false;
   DisposeNativeUi();uiAttempted=true;uiScreen=Screen;
   try
@@ -43,19 +46,19 @@ public sealed partial class Plugin
    return false;
   }
  }
- void UpdateNativeUi()
+ [HideFromIl2Cpp] void UpdateNativeUi()
  {
   if(!InStash){HideStackEntries();return;}
-  if(uiScreen!=Screen){DisposeNativeUi();uiAttempted=false;}
+  if(!Il2CppCompat.Same(uiScreen,Screen)){DisposeNativeUi();uiAttempted=false;}
   if(!EnsureNativeUi())return;
   if(Time.unscaledTime<nextUiRefresh)return;nextUiRefresh=Time.unscaledTime+.15f;
   RefreshStackEntries();
   foreach(var window in caseWindows.Values.ToArray())if(window!=null)window.Refresh();
  }
- void OpenCaseSettings(CompoundItem box,ItemContext itemContext)
+ [HideFromIl2Cpp] void OpenCaseSettings(CompoundItem box,ItemContext itemContext)
  {
-  if(!ValidCase(box)||!ReferenceEquals(itemContext.Item,box)||!EnsureNativeUi(true))return;
-  if(caseWindows.TryGetValue(box.Id,out var existing)&&existing!=null&&existing.BindingEpoch==epoch&&ReferenceEquals(existing.Box,box))
+  if(!ValidCase(box)||!Il2CppCompat.Same(itemContext.Item,box)||!EnsureNativeUi(true))return;
+  if(caseWindows.TryGetValue(box.Id,out var existing)&&existing!=null&&existing.BindingEpoch==epoch&&Il2CppCompat.Same(existing.Box,box))
   {existing.Present(itemContext);return;}
   if(existing!=null){existing.Retire();caseWindows.Remove(box.Id);}
   var staging=NativeUiKit.Rect("CaseFlow.NativeHostStaging",uiKit!.Context._infoWindowsContainer);staging.gameObject.SetActive(false);
@@ -63,7 +66,7 @@ public sealed partial class Plugin
   try
   {
    native=Object.Instantiate(uiKit.Context._gridWindowTemplate,staging,false);
-   var root=(RectTransform)native.transform;root.gameObject.SetActive(false);
+   var root=native.transform.Cast<RectTransform>();root.gameObject.SetActive(false);
    root.SetParent(uiKit.Context._infoWindowsContainer,false);root.gameObject.name="CaseFlow.Settings."+box.Id;
    // Only normalize owned cloned listeners/components; native Awake will bind its own once.
    if(native._captionPanel!=null)foreach(var drag in native._captionPanel.GetComponents<UIDragComponent>())Object.DestroyImmediate(drag);
@@ -79,34 +82,56 @@ public sealed partial class Plugin
   }
   finally{Object.Destroy(staging.gameObject);}
  }
- internal void NativeUiCleanupWarning(string phase,Exception error)=>Logger.LogWarning("Native shell cleanup "+phase+": "+error);
- internal void ForgetCaseWindow(CaseSettingsWindow window)
+ [HideFromIl2Cpp] internal void NativeUiCleanupWarning(string phase,Exception error)=>Logger.LogWarning("Native shell cleanup "+phase+": "+error);
+ [HideFromIl2Cpp] internal void ForgetCaseWindow(CaseSettingsWindow window)
  {
-  if(window.Box!=null&&caseWindows.TryGetValue(window.Box.Id,out var existing)&&ReferenceEquals(existing,window))caseWindows.Remove(window.Box.Id);
+  if(window.Box!=null&&caseWindows.TryGetValue(window.Box.Id,out var existing)&&Il2CppCompat.Same(existing,window))caseWindows.Remove(window.Box.Id);
  }
- void CloseSettingsWindows()
+ [HideFromIl2Cpp] void CloseSettingsWindows()
  {
   foreach(var window in caseWindows.Values.ToArray())if(window!=null)window.Retire();caseWindows.Clear();
  }
- void DisposeNativeUi()
+ [HideFromIl2Cpp] void DisposeNativeUi()
  {
   CloseSettingsWindows();if(topRoot!=null)Object.Destroy(topRoot.gameObject);
   topRoot=null;uiKit?.Dispose();uiKit=null;uiScreen=null;uiAttempted=false;
  }
- internal void ChangeCase(CompoundItem box,Action<CaseRule> edit)
+ [HideFromIl2Cpp] internal void ChangeCase(CompoundItem box,Action<CaseRule> edit)
  {
   if(!UiEditable||!CurrentUiCase(box)){uiRevision++;return;}
   try{var rule=CaseSettingsModel.Edit(Document,box.Id,box.StringTemplateId);edit(rule);Changed();}
   catch(Exception ex){uiRevision++;Fail(Loc.T("箱子设置未修改，原规则已保留","Case settings were not changed; the original rules were kept"),ex);}
  }
- internal void ImportCase(CompoundItem box)
+ [HideFromIl2Cpp] internal void QuickToggleCase(CompoundItem box,bool? forceEnable=null)
+ {
+  if(!CurrentUiCase(box))return;
+  if(CaseIdentityConflict(box))
+  {
+   try{EFT.Communications.NotificationManager.DisplaySingletonWarningNotification(Loc.T("箱子标识与已保存的物品类型不一致，已保留旧规则。","The case identity does not match the saved item type; the original rule was kept."));}catch{}
+   return;
+  }
+  if(!UiEditable)
+  {
+   try{EFT.Communications.NotificationManager.DisplaySingletonWarningNotification(StackEntryCaption(false));}catch{}
+   return;
+  }
+  bool next=forceEnable??(Rule(box)?.enabled!=true);
+  ChangeCase(box,r=>r.enabled=next);
+  if(Rule(box)?.enabled!=next)return;
+  nextBadgeRefresh=0f;
+  var name=Name(box.StringTemplateId);
+  Message=next?Loc.T($"已启用快速堆叠：{name}",$"Quick Stack enabled: {name}"):Loc.T($"已停用快速堆叠：{name}",$"Quick Stack disabled: {name}");
+  Trace($"QuickToggle case={box.Id} tpl={box.StringTemplateId} enabled={next}");
+  try{EFT.Communications.NotificationManager.DisplaySingletonNotification(Message);}catch(Exception ex){Trace("Notification unavailable: "+ex.Message);}
+ }
+ [HideFromIl2Cpp] internal void ImportCase(CompoundItem box)
  {
   ChangeCase(box,rule=>{
    int added=0;foreach(var item in Direct(box))if(!rule.whitelist.templateIds.Contains(item.StringTemplateId)){rule.whitelist.templateIds.Add(item.StringTemplateId);added++;}
    Message=Loc.T($"已导入 {added} 种物品，不包含嵌套箱内物品。",$"Imported {added} item types, excluding items inside nested cases.");
   });
  }
- internal ItemIcon? Icon(string template)
+ [HideFromIl2Cpp] internal ItemIcon? Icon(string template)
  {
   if(icons.TryGetValue(template,out var icon))return icon;
   if(!Templates.ContainsKey(template)||!Singleton<ItemFactory>.Instantiated)return null;
@@ -117,12 +142,12 @@ public sealed partial class Plugin
   }
   catch(Exception ex){Trace("Icon unavailable: "+ex.Message);icons[template]=null!;return null;}
  }
- internal void FillUiExceptions(NativeUiKit kit,RectTransform parent)
+ [HideFromIl2Cpp] internal void FillUiExceptions(NativeUiKit kit,RectTransform parent)
  {
   if(!Ready)
   {
    kit.Note(parent,loading?Loc.T("正在读取配置与物品数据…","Loading configuration and item data…"):Message,90,NativeUiKit.Accent);
-   if(!loading&&!saving&&!Running&&!AutomaticBlocked)kit.ActionRow(parent,Loc.T("重试初始化","Retry initialization"),()=>StartCoroutine(Load()));
+   if(!loading&&!saving&&!Running&&!AutomaticBlocked)kit.ActionRow(parent,Loc.T("重试初始化","Retry initialization"),()=>this.StartCoroutine(Load()));
    return;
   }
   if(recoverable!=null)
@@ -139,16 +164,16 @@ public sealed partial class Plugin
   else if(conflictRevision.HasValue)
   {
    kit.Note(parent,Loc.T($"服务端规则已更新（版本 {conflictRevision}），当前编辑已保留。\n以下操作影响本角色全部规则。",$"Server rules were updated (revision {conflictRevision}); current edits were kept.\nThe actions below affect all rules of this character."),40,NativeUiKit.Accent);
-   if(!loading)kit.ActionRow(parent,Loc.T("读取最新版本号（保留当前编辑）","Read latest revision (keep current edits)"),()=>{if(UiExceptionActionAllowed())StartCoroutine(ReviewConflict());});
+   if(!loading)kit.ActionRow(parent,Loc.T("读取最新版本号（保留当前编辑）","Read latest revision (keep current edits)"),()=>{if(UiExceptionActionAllowed())this.StartCoroutine(ReviewConflict());});
    if(reviewedRevision.HasValue)kit.ActionRow(parent,Loc.T("确认用当前编辑替换服务端全部规则","Confirm: replace all server rules with current edits"),()=>{
     if(!UiExceptionActionAllowed()||!reviewedRevision.HasValue)return;Document.revision=reviewedRevision.Value;reviewedRevision=null;conflictRevision=null;saveError=null;uiWarning=null;Changed();
    });
-   if(!loading)kit.ActionRow(parent,Loc.T("确认放弃当前编辑，使用服务端规则","Confirm: discard current edits and use server rules"),()=>{if(UiExceptionActionAllowed())StartCoroutine(Load(true));});
+   if(!loading)kit.ActionRow(parent,Loc.T("确认放弃当前编辑，使用服务端规则","Confirm: discard current edits and use server rules"),()=>{if(UiExceptionActionAllowed())this.StartCoroutine(Load(true));});
   }
   else if(saveError!=null)
   {
    kit.Note(parent,saveError+Loc.T("\n编辑仍然有效，后台将自动重试；请勿删除配置。","\nYour edits are still valid and will be retried in the background; do not delete the configuration."),110,NativeUiKit.Accent);
-   if(!saving)kit.ActionRow(parent,Loc.T("立即重试这次失败的保存","Retry the failed save now"),()=>{if(UiExceptionActionAllowed()){saveAt=Time.unscaledTime;StartCoroutine(Save());}});
+   if(!saving)kit.ActionRow(parent,Loc.T("立即重试这次失败的保存","Retry the failed save now"),()=>{if(UiExceptionActionAllowed()){saveAt=Time.unscaledTime;this.StartCoroutine(Save());}});
   }
   else if(uiWarning!=null)
   {
@@ -156,10 +181,10 @@ public sealed partial class Plugin
   }
   foreach(var button in parent.GetComponentsInChildren<DefaultUIButton>(true))button.Interactable=UiExceptionActionAllowed();
  }
- void PauseNativeUi(Exception error)
+ [HideFromIl2Cpp] void PauseNativeUi(Exception error)
  {
   try{DisposeNativeUi();}catch(Exception cleanup){Logger.LogWarning(cleanup);}
   uiAttempted=true;uiScreen=Screen;Fail(Loc.T("原生界面已暂停，请右键箱子重试；原生仓库不受影响","The native UI is paused; right-click the case to retry. The native stash is unaffected."),error);
  }
- bool UiExceptionActionAllowed()=>!loading&&!saving&&!Running&&!AutomaticBlocked;
+ [HideFromIl2Cpp] bool UiExceptionActionAllowed()=>!loading&&!saving&&!Running&&!AutomaticBlocked;
 }

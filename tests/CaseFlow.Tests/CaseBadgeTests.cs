@@ -1,13 +1,13 @@
+using System.Text.Json;
 using CaseFlow;
-using Newtonsoft.Json;
 internal static class CaseBadgeTests
 {
  static void Check(bool value,string name){if(!value)throw new Exception("FAIL: "+name);Console.WriteLine("PASS: "+name);}
  public static void Run()
  {
-  var doc=new FlowDocument{revision=41};var before=JsonConvert.SerializeObject(doc);
+  var doc=new FlowDocument{revision=41};var before=JsonSerializer.Serialize(doc);
   Check(!CaseBadgeModel.Resolve(doc,"a","box",true).Enabled,"unconfigured container has no badge");
-  Check(JsonConvert.SerializeObject(doc)==before,"badge lookup never creates a default rule or advances revision");
+  Check(JsonSerializer.Serialize(doc)==before,"badge lookup never creates a default rule or advances revision");
   var rule=CaseSettingsModel.Edit(doc,"a","box");rule.enabled=true;
   Check(CaseBadgeModel.Resolve(doc,"a","box",true).Enabled&&CaseBadgeModel.Resolve(doc,"a","box",true).Seed==null,"enabled empty whitelist retains the corner badge without a sample icon");
   rule.whitelist.templateIds.AddRange(new[]{"first","second"});

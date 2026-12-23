@@ -1,6 +1,9 @@
+using System;
 using System.Collections.Generic;
 using EFT.InventoryLogic;
 using EFT.UI.DragAndDrop;
+using Il2CppInterop.Runtime.Attributes;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,10 +17,11 @@ public sealed class CaseBadgeView : MonoBehaviour
  RectTransform? root,corner,sample;Image? sampleImage;
  readonly List<Graphic> native=new List<Graphic>();
  readonly List<BadgeRect> blocked=new List<BadgeRect>();
- readonly Vector3[] points=new Vector3[4];
- internal void Bind(Plugin plugin,GridItemView current,ItemController nativeController)
+ readonly Il2CppStructArray<Vector3> points=new Il2CppStructArray<Vector3>(4);
+ public CaseBadgeView(IntPtr ptr):base(ptr){}
+ [HideFromIl2Cpp] internal void Bind(Plugin plugin,GridItemView current,ItemController nativeController)
  {
-  Detach();owner=plugin;view=current;box=current.Item as CompoundItem;controller=nativeController;
+  Detach();owner=plugin;view=current;box=Il2CppCompat.TryCast<CompoundItem>(current.Item);controller=nativeController;
   if(box==null||view._infoPanel==null){Detach();return;}
   AddNative(view._infoPanel.GetComponentsInChildren<Graphic>(true));
   AddNative(view._secureIcon);AddNative(view._lockedIcon);AddNative(view._togglableIcon);AddNative(view._tagColor);
@@ -26,11 +30,11 @@ public sealed class CaseBadgeView : MonoBehaviour
   if(view._wishlistView!=null)AddNative(view._wishlistView.GetComponentsInChildren<Graphic>(true));
   owner.RegisterBadge(this);
  }
- void AddNative(Graphic? graphic){if(graphic!=null&&!native.Contains(graphic))native.Add(graphic);}
- void AddNative(IEnumerable<Graphic> graphics){foreach(var graphic in graphics)AddNative(graphic);}
- internal void RefreshBadge()
+ [HideFromIl2Cpp] void AddNative(Graphic? graphic){if(graphic!=null&&!native.Contains(graphic))native.Add(graphic);}
+ [HideFromIl2Cpp] void AddNative(Il2CppArrayBase<Graphic> graphics){foreach(var graphic in graphics)AddNative(graphic);}
+ [HideFromIl2Cpp] internal void RefreshBadge()
  {
-  if(owner==null||view==null||box==null||!ReferenceEquals(view.Item,box)||!ReferenceEquals(controller,owner.Controller)||!owner.InStash||!owner.Ready||view._infoPanel==null||!view._infoPanel.gameObject.activeInHierarchy)
+  if(owner==null||view==null||box==null||!Il2CppCompat.Same(view.Item,box)||!Il2CppCompat.Same(controller,owner.Controller)||!owner.InStash||!owner.Ready||view._infoPanel==null||!view._infoPanel.gameObject.activeInHierarchy)
   {Hide();return;}
   var state=CaseBadgeModel.Resolve(owner.Document,box.Id,box.StringTemplateId,owner.Ready);
   if(!state.Enabled){Hide();return;}
@@ -46,14 +50,15 @@ public sealed class CaseBadgeView : MonoBehaviour
   if(showSample)
   {Place(sample,iconPlacement);sampleImage!.sprite=sprite;}
  }
- bool Obstacles(RectTransform panel,Rect panelRect)
+ [HideFromIl2Cpp] bool Obstacles(RectTransform panel,Rect panelRect)
  {
   blocked.Clear();if(panelRect.width<=0||panelRect.height<=0)return false;
   foreach(var graphic in native)
   {
    if(graphic==null||!graphic.isActiveAndEnabled||graphic.color.a<=.01f)continue;
    var transform=graphic.rectTransform;
-   if(graphic is TMP_Text text)
+   var text=Il2CppCompat.TryCast<TMP_Text>(graphic);
+   if(text!=null)
    {
     if(string.IsNullOrEmpty(text.text))continue;
     var bounds=text.textBounds;if(bounds.size.x<=0||bounds.size.y<=0)return false;
@@ -64,18 +69,18 @@ public sealed class CaseBadgeView : MonoBehaviour
    }
    else transform.GetWorldCorners(points);
    float left=float.PositiveInfinity,bottom=float.PositiveInfinity,right=float.NegativeInfinity,top=float.NegativeInfinity;
-   foreach(var point in points)
+   for(int i=0;i<points.Length;i++)
    {
-    var local=panel.InverseTransformPoint(point);left=Mathf.Min(left,local.x);bottom=Mathf.Min(bottom,local.y);right=Mathf.Max(right,local.x);top=Mathf.Max(top,local.y);
+    var local=panel.InverseTransformPoint(points[i]);left=Mathf.Min(left,local.x);bottom=Mathf.Min(bottom,local.y);right=Mathf.Max(right,local.x);top=Mathf.Max(top,local.y);
    }
    float width=right-left,height=top-bottom;
    // Broad background/border graphics are not corner metadata and remain untouched.
-   if(graphic is not TMP_Text&&width*height>panelRect.width*panelRect.height*.55f)continue;
+   if(text==null&&width*height>panelRect.width*panelRect.height*.55f)continue;
    if(width>0&&height>0)blocked.Add(new BadgeRect(left-panelRect.xMin-1,bottom-panelRect.yMin-1,width+2,height+2));
   }
   return true;
  }
- void EnsureVisual()
+ [HideFromIl2Cpp] void EnsureVisual()
  {
   if(root!=null)return;
   root=NativeUiKit.Rect("CaseFlow.Badges",view._infoPanel);NativeUiKit.Fill(root);
@@ -90,17 +95,17 @@ public sealed class CaseBadgeView : MonoBehaviour
   sample=NativeUiKit.Rect("FirstWhitelistSeed",root);Paint(sample,new Color32(20,22,21,230));
   var icon=NativeUiKit.Rect("Icon",sample);NativeUiKit.Fill(icon);sampleImage=Paint(icon,Color.white);sampleImage.preserveAspect=true;
  }
- static Image Paint(RectTransform rect,Color color)
+ [HideFromIl2Cpp] static Image Paint(RectTransform rect,Color color)
  {
   var image=rect.gameObject.AddComponent<Image>();image.color=color;image.raycastTarget=false;return image;
  }
- static void Place(RectTransform rect,BadgeRect position)
+ [HideFromIl2Cpp] static void Place(RectTransform rect,BadgeRect position)
  {
   rect.anchorMin=rect.anchorMax=rect.pivot=Vector2.zero;
   rect.anchoredPosition=new Vector2(position.X,position.Y);rect.sizeDelta=new Vector2(position.Width,position.Height);
  }
- internal void Hide(){if(root!=null)root.gameObject.SetActive(false);}
- internal void Detach()
+ [HideFromIl2Cpp] internal void Hide(){if(root!=null)root.gameObject.SetActive(false);}
+ [HideFromIl2Cpp] internal void Detach()
  {
   var previous=owner;owner=null;if(previous!=null)previous.UnregisterBadge(this);
   box=null;controller=null;native.Clear();blocked.Clear();

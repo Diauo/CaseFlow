@@ -5,6 +5,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using Comfort.Common;
 using EFT.InventoryLogic;
+using Il2CppInterop.Runtime.Attributes;
+using SPTushonka.Reflection.Il2Cpp;
 using UnityEngine;
 namespace CaseFlow;
 public sealed partial class Plugin
@@ -12,8 +14,8 @@ public sealed partial class Plugin
  internal readonly BatchGate Batch=new BatchGate();
  internal bool Running=>Batch.Active;
  internal bool AutomaticBlocked=>Batch.Pending!=null||Batch.ForeignPendingCount>0;
- bool CanContinue(int session,InventoryController controller)=>!Batch.Interrupted&&InStash&&session==epoch&&ReferenceEquals(controller,Controller);
- IEnumerator QuickStack(bool unload=false)
+ [HideFromIl2Cpp] bool CanContinue(int session,InventoryController controller)=>!Batch.Interrupted&&InStash&&session==epoch&&Il2CppCompat.Same(controller,Controller);
+ [HideFromIl2Cpp] IEnumerator QuickStack(bool unload=false)
  {
   if(!Ready||!InStash||Controller==null||loading||recoverable!=null)yield break;
   if(Controller.HasActiveEvents||!Batch.TryBegin())
@@ -25,8 +27,8 @@ public sealed partial class Plugin
   try
   {
    var sources=CaptureSources(controller,unload);
-   var parents=sources.GroupBy(x=>x.Parent).Select(x=>x.First()).ToArray();
-   bool Continue()=>CanContinue(session,controller)&&ReferenceEquals(controller.Inventory.Stash,stash)&&parents.All(x=>x.ParentCurrent(controller));
+   var parents=sources.GroupBy(x=>x.Parent.Pointer).Select(x=>x.First()).ToArray();
+   bool Continue()=>CanContinue(session,controller)&&Il2CppCompat.Same(controller.Inventory.Stash,stash)&&parents.All(x=>x.ParentCurrent(controller));
    foreach(var lease in sources)
    {
     var source=lease.Item;
@@ -41,22 +43,23 @@ public sealed partial class Plugin
     {
      while(Continue()&&lease.Present()&&source.StackObjectsCount>0)
      {
-      if(Rule(target)?.enabled!=true||Rule(target)?.whitelist.enabled!=true||!Cases().Any(x=>ReferenceEquals(x,target)))break;
+      if(Rule(target)?.enabled!=true||Rule(target)?.whitelist.enabled!=true||!Cases().Any(x=>Il2CppCompat.Same(x,target)))break;
       Task<IResult>? task=null;int before=source.StackObjectsCount,expected=0;string? reason=null;
       try
       {
        var order=ItemManipulator.EMoveItemOrder.TryTransfer|ItemManipulator.EMoveItemOrder.PrioritizeTargetsOrder|ItemManipulator.EMoveItemOrder.IgnoreItemParent;
-       var simulation=ItemManipulator.QuickFindAppropriatePlace(source,controller,new[]{target},order,true);
-       if(simulation.Failed)reason=simulation.Error?.ToString();
+       var simulation=ItemManipulator.QuickFindAppropriatePlace(source,controller,Il2CppConversions.AsIl2CppEnumerable(target),order,true);
+       if(simulation==null||simulation.Failed)reason=simulation?.Error?.ToString()??"null simulation";
        else
        {
         var op=simulation.Value;var dest=Destination(op);expected=ExpectedUnits(op,before);
-        if(Unsafe(op)||dest?.Container is not Grid||dest.Container.ParentItem.Id!=target.Id||expected<=0||!controller.CanExecute(op))
+        var destGrid=Il2CppCompat.TryCast<Grid>(dest?.Container);
+        if(Unsafe(op)||destGrid==null||destGrid.ParentItem.Id!=target.Id||expected<=0||!controller.CanExecute(op))
          reason="Unsafe operation/destination or native CanExecute rejected";
         else
         {
-         Origins.MarkAutomatic(op);Trace($"Auto submission op={op.GetType().Name} item={source.Id} to={target.Id} expected={expected}");
-         task=controller.TryRunNetworkTransaction(simulation);Batch.Track(task);
+         MarkAutomaticOrigin(op);Trace($"Auto submission op={op.TryCast<Il2CppSystem.Object>()?.GetIl2CppType().Name??op.GetType().Name} item={source.Id} to={target.Id} expected={expected}");
+         task=controller.TryRunNetworkTransaction(simulation,null).AsManaged();Batch.Track(task);
         }
        }
       }
@@ -100,9 +103,14 @@ public sealed partial class Plugin
    PublishStackResult(session,controller,moved.Count,units,unmatched,blocked,failed,uncertain,stopped,completed,unload);
   }
  }
- static int ExpectedUnits(IOperationResult op,int before)
+ [HideFromIl2Cpp] static int ExpectedUnits(IOperationResult op,int before)
  {
-  int count=op is TransferResult transfer?transfer.Count:op is MergeResult merge?merge._transferResult?.Count??0:op is SplitResult split?split.Count:op is MoveResult?before:0;
-  return count>0&&count<=before?count:0;
+  var transfer=Il2CppCompat.TryCast<TransferResult>(op);
+  if(transfer!=null)return transfer.Count>0&&transfer.Count<=before?transfer.Count:0;
+  var merge=Il2CppCompat.TryCast<MergeResult>(op);
+  if(merge!=null){int c=merge._transferResult?.Count??0;return c>0&&c<=before?c:0;}
+  var split=Il2CppCompat.TryCast<SplitResult>(op);
+  if(split!=null)return split.Count>0&&split.Count<=before?split.Count:0;
+  return Il2CppCompat.TryCast<MoveResult>(op)!=null&&before>0?before:0;
  }
 }

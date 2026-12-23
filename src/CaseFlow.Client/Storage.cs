@@ -1,4 +1,4 @@
-using SPT.Common.Http;
+using SPTushonka.Common.Http;
 namespace CaseFlow;
 // Production adapter only. The same FlowStorage implementation is exercised with
 // controlled transports in regression tests and real HTTP in isolated SPT tests.

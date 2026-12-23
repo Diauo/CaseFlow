@@ -1,5 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
- <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Library</OutputType><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><AssemblyName>CaseFlow.Server</AssemblyName><RootNamespace>CaseFlow.Server</RootNamespace><Version>1.0.0</Version><Deterministic>true</Deterministic></PropertyGroup>
+ <PropertyGroup>
+  <TargetFramework>net10.0</TargetFramework>
+  <OutputType>Library</OutputType>
+  <ImplicitUsings>enable</ImplicitUsings>
+  <Nullable>enable</Nullable>
+  <AssemblyName>CaseFlow.Server</AssemblyName>
+  <RootNamespace>CaseFlow.Server</RootNamespace>
+  <Version>2.0.0</Version>
+  <Deterministic>true</Deterministic>
+  <SptServerDir Condition="'$(SptServerDir)'==''">$(SptDir)\SPT_Runtime</SptServerDir>
+ </PropertyGroup>
  <ItemGroup><Compile Include="../Shared/Model.cs" Link="Model.cs" /></ItemGroup>
- <ItemGroup><PackageReference Include="SPTarkov.Common" Version="4.1.2"/><PackageReference Include="SPTarkov.DI" Version="4.1.2"/><PackageReference Include="SPTarkov.Server.Core" Version="4.1.2"/></ItemGroup>
+ <ItemGroup>
+  <Reference Include="$(SptServerDir)\SPTarkov.Common.dll"><Private>false</Private></Reference>
+  <Reference Include="$(SptServerDir)\SPTarkov.DI.dll"><Private>false</Private></Reference>
+  <Reference Include="$(SptServerDir)\SPTarkov.Server.Core.dll"><Private>false</Private></Reference>
+  <Reference Include="$(SptServerDir)\SemanticVersioning.dll"><Private>false</Private></Reference>
+ </ItemGroup>
 </Project>

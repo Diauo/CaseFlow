@@ -21,7 +21,7 @@ public sealed class ConfigStore(ProfileDataService data,SaveServer saves)
  readonly ConcurrentDictionary<string,SemaphoreSlim> locks=new();
  // Only disk-confirmed immutable snapshots enter this map. ProfileDataService updates its cache BEFORE IO.
  readonly ConcurrentDictionary<string,FlowDocument> durable=new();
- public object Ping()=>new{mod="CaseFlow",api=1,schemaVersion=1,version="0.1.0"};
+ public object Ping()=>new{mod="CaseFlow",api=1,schemaVersion=1,version="2.0.0"};
  bool Authorized(MongoId session)=>session!=MongoId.Empty() && saves.ProfileExists(session);
  static FlowDocument Clone(FlowDocument document)=>JsonSerializer.Deserialize<FlowDocument>(JsonSerializer.Serialize(document))!;
  async Task<FlowDocument> Current(MongoId session,CancellationToken ct)

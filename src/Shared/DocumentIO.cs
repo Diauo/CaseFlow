@@ -3,10 +3,12 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
-using Newtonsoft.Json;
+using System.Text.Json;
 namespace CaseFlow;
 public static class DocumentIO
 {
+ static readonly JsonSerializerOptions ReadOptions=new JsonSerializerOptions{PropertyNameCaseInsensitive=false};
+ static readonly JsonSerializerOptions WriteOptions=new JsonSerializerOptions{WriteIndented=true};
  public static FlowDocument Load(string path)
  {
   if (!File.Exists(path)) return new FlowDocument();
@@ -19,9 +21,10 @@ public static class DocumentIO
  }
  public static FlowDocument Parse(string json)
  {
-  var doc=JsonConvert.DeserializeObject<FlowDocument>(json) ?? throw new InvalidDataException("Empty CaseFlow document");
+  var doc=JsonSerializer.Deserialize<FlowDocument>(json,ReadOptions) ?? throw new InvalidDataException("Empty CaseFlow document");
   Validate(doc); return doc;
  }
+ public static string Serialize(FlowDocument doc,bool indented=false)=>JsonSerializer.Serialize(doc,indented?WriteOptions:ReadOptions);
  public static void Save(string path, FlowDocument doc)
  {
   Validate(doc);
@@ -30,7 +33,7 @@ public static class DocumentIO
   try
   {
    using (var stream=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None))
-   { var bytes=Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(doc,Formatting.Indented));stream.Write(bytes,0,bytes.Length);stream.Flush(true); }
+   { var bytes=Encoding.UTF8.GetBytes(Serialize(doc,true));stream.Write(bytes,0,bytes.Length);stream.Flush(true); }
    if (File.Exists(path)) File.Replace(temp,path,path+".bak"); else File.Move(temp,path);
   }
   finally { if (File.Exists(temp)) File.Delete(temp); }

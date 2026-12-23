@@ -1,13 +1,15 @@
 using System;
 using System.Linq;
+using BepInEx.Unity.IL2CPP.Utils;
 using EFT.InventoryLogic;
+using Il2CppInterop.Runtime.Attributes;
 using UnityEngine;
 namespace CaseFlow;
 public sealed partial class Plugin
 {
  string recentStackResult="";float recentStackUntil;int recentStackEpoch;
  internal bool CanStartStack=>Ready&&InStash&&Controller!=null&&!loading&&recoverable==null&&!Running&&!AutomaticBlocked&&!Controller.HasActiveEvents;
- internal string StackEntryCaption(bool unload)
+ [HideFromIl2Cpp] internal string StackEntryCaption(bool unload)
  {
   if(Running)return Loc.T("完成当前操作后停止","Stops after the current operation finishes");
   if(Batch.Pending!=null)return Loc.T("上一笔物品操作仍待确认，请检查仓库","The previous item operation is still pending confirmation; check your stash");
@@ -16,17 +18,17 @@ public sealed partial class Plugin
   if(recoverable!=null)return Loc.T("请先处理未保存的编辑","Handle the unsaved edits first");
   return unload?Loc.T("一键卸货：背包、胸挂、口袋直属物品","Unload: items directly in backpack, rig and pockets"):Loc.T("快速堆叠","Quick Stack");
  }
- internal void StartStack(bool unload)
+ [HideFromIl2Cpp] internal void StartStack(bool unload)
  {
   if(Running){Batch.Interrupt();Message=Loc.T("将在当前操作确认后停止","Will stop once the current operation is confirmed");return;}
   if(!CanStartStack){Message=StackEntryCaption(unload);return;}
-  recentStackResult="";StartCoroutine(QuickStack(unload));
+  recentStackResult="";this.StartCoroutine(QuickStack(unload));
  }
  internal string StackStatusText=>Running?Message:AutomaticBlocked?StackEntryCaption(false):recentStackEpoch==epoch&&Time.unscaledTime<recentStackUntil?recentStackResult:"";
- void PublishStackResult(int session,InventoryController controller,int confirmed,int units,int unmatched,int blocked,int failed,int uncertain,string stopped,bool completed,bool unload)
+ [HideFromIl2Cpp] void PublishStackResult(int session,InventoryController controller,int confirmed,int units,int unmatched,int blocked,int failed,int uncertain,string stopped,bool completed,bool unload)
  {
   Logger.LogInfo($"{(unload?"Unload":"QuickStack")}: confirmedEntries={confirmed}; units={units}; unmatched={unmatched}; blocked={blocked}; failed={failed}; uncertain={uncertain}; {stopped}");
-  if(session!=epoch||!ReferenceEquals(controller,Controller)||!InStash)return;
+  if(session!=epoch||!Il2CppCompat.Same(controller,Controller)||!InStash)return;
   try
   {
    var targets=QuickStackText.Targets(Cases().Select(Rule));

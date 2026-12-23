@@ -1,5 +1,5 @@
+using System.Text.Json;
 using CaseFlow;
-using Newtonsoft.Json;
 internal static class RegressionTests
 {
  static void Check(bool value,string name){if(!value)throw new Exception("FAIL: "+name);Console.WriteLine("PASS: "+name);}
@@ -33,7 +33,7 @@ internal static class RegressionTests
    storage.ClearRecovery();Check(storage.Recovery()==null,"explicit acknowledged-generation cleanup removes recovery");
    const string ping="{\"mod\":\"CaseFlow\",\"api\":1,\"schemaVersion\":1}";
    int writes=0;bool failRead=false;bool conflict=true;bool failWrite=false;
-   string load=JsonConvert.SerializeObject(new{ok=true,document=new FlowDocument{revision=7}});
+   string load=JsonSerializer.Serialize(new{ok=true,document=new FlowDocument{revision=7}});
    var server=new FlowStorage(dir,"https://example.invalid:16969","111111111111111111111111",p=>p.EndsWith("ping")?Task.FromResult(ping):failRead?Task.FromException<string>(new Exception("Http response status code: 404")):Task.FromResult(load),(_,json)=>{
     writes++;if(failWrite)return Task.FromException<string>(new IOException("offline"));
     return Task.FromResult(conflict?"{\"ok\":false,\"error\":\"revision-conflict\",\"revision\":9}":"{\"ok\":true,\"revision\":10}");

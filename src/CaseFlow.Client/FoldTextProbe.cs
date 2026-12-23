@@ -1,27 +1,32 @@
 using System;
 using System.Collections;
 using System.Text;
+using BepInEx.Unity.IL2CPP.Utils;
 using EFT.UI;
+using Il2CppInterop.Runtime.Attributes;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 namespace CaseFlow;
 // Temporary passive observer: no mesh refresh, font edits, inventory IDs or scene scans.
 public sealed class FoldTextProbe : MonoBehaviour
 {
  DefaultUIButton button=null!;
+ UnityAction? hoverAction;
  int budget=12;
- internal void Initialize(DefaultUIButton ownedButton)
+ public FoldTextProbe(IntPtr ptr):base(ptr){}
+ [HideFromIl2Cpp] internal void Initialize(DefaultUIButton ownedButton)
  {
-  button=ownedButton;button.OnMouseOver.AddListener(Hover);Capture("initial");
+  button=ownedButton;hoverAction=(UnityAction)Hover;button.OnMouseOver.AddListener(hoverAction);Capture("initial");
  }
- internal void CaptionChanged()=>Capture("caption");
- void Hover()=>Capture("hover");
- void Capture(string phase)
+ [HideFromIl2Cpp] internal void CaptionChanged()=>Capture("caption");
+ [HideFromIl2Cpp] void Hover()=>Capture("hover");
+ [HideFromIl2Cpp] void Capture(string phase)
  {
   if(budget<=0||button==null||!isActiveAndEnabled)return;
-  --budget;StartCoroutine(Observe(phase));
+  --budget;this.StartCoroutine(Observe(phase));
  }
- IEnumerator Observe(string phase)
+ [HideFromIl2Cpp] IEnumerator Observe(string phase)
  {
   yield return null;
   Dump(phase+"/next-frame");
@@ -32,13 +37,13 @@ public sealed class FoldTextProbe : MonoBehaviour
    yield return new WaitForSecondsRealtime(.45f);Dump("hover/settled");
   }
  }
- void Dump(string phase)
+ [HideFromIl2Cpp] void Dump(string phase)
  {
   if(button==null||!isActiveAndEnabled)return;
   try{Label(phase,"header",button._headerLabel);Label(phase,"measure",button._sizeLabel);}
   catch(Exception ex){Debug.LogWarning("[CaseFlow.TextProbe] observer error: "+ex.GetType().Name+": "+ex.Message);}
  }
- void Label(string phase,string role,TextMeshProUGUI label)
+ [HideFromIl2Cpp] void Label(string phase,string role,TextMeshProUGUI label)
  {
   if(label==null)return;
   var info=label.textInfo;var font=label.font;
@@ -83,5 +88,5 @@ public sealed class FoldTextProbe : MonoBehaviour
   }
   Debug.Log(b.ToString());
  }
- void OnDestroy(){if(button!=null)button.OnMouseOver.RemoveListener(Hover);}
+ void OnDestroy(){if(button!=null&&hoverAction!=null)button.OnMouseOver.RemoveListener(hoverAction);hoverAction=null;}
 }

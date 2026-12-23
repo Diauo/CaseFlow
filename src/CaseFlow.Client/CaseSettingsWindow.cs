@@ -1,24 +1,21 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
-using EFT.Settings.Game;
-using HarmonyLib;
-using EFT.UI.DragAndDrop;
-using Object=UnityEngine.Object;
 using EFT.InventoryLogic;
+using EFT.Settings.Game;
 using EFT.UI;
+using EFT.UI.DragAndDrop;
+using Il2CppInterop.Runtime.Attributes;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Object=UnityEngine.Object;
 namespace CaseFlow;
 // Content and instance marker; the real cloned GridWindow owns chrome and input.
 public sealed class CaseSettingsWindow : MonoBehaviour
 {
- static readonly AccessTools.FieldRef<GridWindow,ContainedGridsView> Grids=AccessTools.FieldRefAccess<GridWindow,ContainedGridsView>("_containedGrids");
- static readonly AccessTools.FieldRef<GridWindow,IItemOwner> NativeOwner=AccessTools.FieldRefAccess<GridWindow,IItemOwner>("_itemOwner");
- static readonly FieldInfo NativeUi=AccessTools.Field(typeof(UIInputNode),"UI");
  Plugin owner=null!;NativeUiKit kit=null!;GridWindow host=null!;
  GridWindowContext? context;bool shown;
+ Il2CppSystem.Action? nativeClosedAction;
  internal GridWindowContext? WindowContext=>host!=null?host.WindowContext:null;
  internal CompoundItem Box { get; private set; }=null!;
  internal int BindingEpoch { get; private set; }
@@ -26,28 +23,29 @@ public sealed class CaseSettingsWindow : MonoBehaviour
  ScrollRect whitelistScroll=null!;DefaultUIButton foldButton=null!,clearButton=null!;
  FoldTextProbe foldProbe=null!;
  readonly WhitelistPanelState panel=new WhitelistPanelState();
- DialogWindowContext? clearDialog;Action? clearDialogClosed;int whitelistCount;
+ DialogWindowContext? clearDialog;Il2CppSystem.Action? clearDialogClosed;int whitelistCount;
  UpdatableToggle master=null!,white=null!,general=null!;
  TextMeshProUGUI footer=null!,caseTitle=null!;
  readonly List<(Image image,string template)> icons=new List<(Image,string)>();
  long lastVersion=-1;string seedKey="",exceptionKey="";bool retired;
- internal void Initialize(Plugin plugin,CompoundItem box,NativeUiKit theme)
+ public CaseSettingsWindow(IntPtr ptr):base(ptr){}
+ [HideFromIl2Cpp] internal void Initialize(Plugin plugin,CompoundItem box,NativeUiKit theme)
  {
   owner=plugin;Box=box;kit=theme;BindingEpoch=owner.UiEpoch;host=GetComponent<GridWindow>();
   if(host==null)throw new InvalidOperationException(Loc.T("原版箱子窗口模板无效。","The native case window template is invalid."));
  }
- void BuildBody()
+ [HideFromIl2Cpp] void BuildBody()
  {
-  var box=Box;var grids=Grids(host);
+  var box=Box;var grids=host._containedGrids;
   if(grids==null)throw new InvalidOperationException(Loc.T("原版窗口内容槽尚未就绪。","The native window content slot is not ready."));
-  var slot=(RectTransform)grids.transform;var root=NativeUiKit.Rect("CaseFlow.SettingsBody",slot.parent);
+  var slot=grids.transform.Cast<RectTransform>();var root=NativeUiKit.Rect("CaseFlow.SettingsBody",slot.parent);
   root.SetSiblingIndex(slot.GetSiblingIndex()+1);root.anchorMin=slot.anchorMin;root.anchorMax=slot.anchorMax;
   root.pivot=slot.pivot;root.anchoredPosition=slot.anchoredPosition;root.sizeDelta=new Vector2(600,630);
   var rootSize=root.gameObject.AddComponent<LayoutElement>();rootSize.minWidth=rootSize.preferredWidth=600;rootSize.minHeight=rootSize.preferredHeight=630;
   grids.gameObject.SetActive(false);kit.Image(root,Color.clear,null,true);
   var identity=NativeUiKit.Rect("Case",root);NativeUiKit.At(identity,16,8,568,54);
   var boxIcon=NativeUiKit.Rect("Icon",identity);NativeUiKit.At(boxIcon,0,0,48,48);AddIcon(boxIcon,box.StringTemplateId);
-  caseTitle=kit.Text(identity,owner.Name(box.StringTemplateId),21);NativeUiKit.At((RectTransform)caseTitle.transform,62,10,492,32);
+  caseTitle=kit.Text(identity,owner.Name(box.StringTemplateId),21);NativeUiKit.At(caseTitle.transform.Cast<RectTransform>(),62,10,492,32);
   var content=Stack(root,"Body");NativeUiKit.Fill(content,16,72,16,48);
   exceptions=Stack(content,"Exceptions");exceptions.gameObject.SetActive(false);
   form=Stack(content,"Settings");
@@ -57,23 +55,23 @@ public sealed class CaseSettingsWindow : MonoBehaviour
   kit.Note(form,Loc.T("启用后，拖入物品会学习白名单。\n泛化：弹药按口径，其他物品按手册分类匹配。","When enabled, items you drag in are learned into the whitelist.\nGeneralized: ammo matches by caliber, other items by handbook category."),42);
   var listHeader=kit.Row(form,38,"WhitelistHeader");
   foldButton=kit.Button(listHeader,Loc.T("白名单 (0) －","Whitelist (0) －"),()=>{panel.ToggleExpanded();UpdateWhitelistView();LayoutRebuilder.ForceRebuildLayoutImmediate(content);});
-  NativeUiKit.At((RectTransform)foldButton.transform,0,1,254,34);
+  NativeUiKit.At(foldButton.transform.Cast<RectTransform>(),0,1,254,34);
   foldProbe=foldButton.gameObject.AddComponent<FoldTextProbe>();foldProbe.Initialize(foldButton);
-  var import=kit.Button(listHeader,Loc.T("导入箱内物品","Import case items"),()=>owner.ImportCase(Box));NativeUiKit.At((RectTransform)import.transform,260,1,164,34);
-  clearButton=kit.Button(listHeader,Loc.T("清空白名单","Clear whitelist"),RequestClearWhitelist);NativeUiKit.At((RectTransform)clearButton.transform,430,1,130,34);
+  var import=kit.Button(listHeader,Loc.T("导入箱内物品","Import case items"),()=>owner.ImportCase(Box));NativeUiKit.At(import.transform.Cast<RectTransform>(),260,1,164,34);
+  clearButton=kit.Button(listHeader,Loc.T("清空白名单","Clear whitelist"),RequestClearWhitelist);NativeUiKit.At(clearButton.transform.Cast<RectTransform>(),430,1,130,34);
   whitelistArea=NativeUiKit.Rect("WhitelistViewport",form);
   // Body 510px: fixed form 231 + worst conflict 163 + gap 5 leaves 111px for two rows.
   var size=whitelistArea.gameObject.AddComponent<LayoutElement>();size.minHeight=0;size.preferredHeight=250;size.flexibleHeight=1;
-  seeds=kit.Scroll(whitelistArea,out whitelistScroll);NativeUiKit.Fill((RectTransform)whitelistScroll.transform);
-  footer=kit.Text(root,Loc.T("自动保存","Autosave"),14,NativeUiKit.Muted);NativeUiKit.At((RectTransform)footer.transform,20,590,560,28);
+  seeds=kit.Scroll(whitelistArea,out whitelistScroll);NativeUiKit.Fill(whitelistScroll.transform.Cast<RectTransform>());
+  footer=kit.Text(root,Loc.T("自动保存","Autosave"),14,NativeUiKit.Muted);NativeUiKit.At(footer.transform.Cast<RectTransform>(),20,590,560,28);
  }
- void UpdateWhitelistView()
+ [HideFromIl2Cpp] void UpdateWhitelistView()
  {
   string text=Loc.T($"白名单 ({whitelistCount}) ",$"Whitelist ({whitelistCount}) ")+(panel.Expanded?"－":"＋");
   if(foldButton.HeaderText!=text){foldButton.SetRawText(text,17);if(foldProbe!=null)foldProbe.CaptionChanged();}
   whitelistArea.gameObject.SetActive(panel.Expanded);
  }
- void RequestClearWhitelist()
+ [HideFromIl2Cpp] void RequestClearWhitelist()
  {
   if(retired||WindowContext==null||!gameObject.activeInHierarchy||BindingEpoch!=owner.UiEpoch||!owner.CurrentUiCase(Box)||!owner.UiEditable||owner.CaseIdentityConflict(Box))return;
   var view=CaseSettingsModel.Preview(owner.Document,Box.Id,Box.StringTemplateId);
@@ -94,45 +92,46 @@ public sealed class CaseSettingsWindow : MonoBehaviour
     owner.ChangeCase(Box,r=>r.whitelist.templateIds.Clear());
    },()=>panel.CancelClear(token),Loc.T("清空白名单","Clear whitelist"),forceShow:true);
    clearDialog=dialog;
-   Action? closed=null;
-   closed=()=>
+   Il2CppSystem.Action? closed=null;
+   closed=(Il2CppSystem.Action)(()=>
    {
-    dialog.OnClose-=closed;panel.CancelClear(token);
-    if(ReferenceEquals(clearDialog,dialog)){clearDialog=null;clearDialogClosed=null;}
-   };
-   clearDialogClosed=closed;dialog.OnClose+=closed;
+    if(closed!=null)dialog.remove_OnClose(closed);
+    panel.CancelClear(token);
+    if(Il2CppCompat.Same(clearDialog,dialog)){clearDialog=null;clearDialogClosed=null;}
+   });
+   clearDialogClosed=closed;dialog.add_OnClose(closed);
   }
   catch(Exception ex){panel.CancelClear(token);owner.NativeUiCleanupWarning("clear confirmation",ex);Notify(Loc.T("确认窗口未能打开，白名单未改动。","The confirmation window failed to open; the whitelist is unchanged."));}
  }
- void CloseClearConfirmation()
+ [HideFromIl2Cpp] void CloseClearConfirmation()
  {
   panel.CancelPendingClear();var dialog=clearDialog;clearDialog=null;
   if(dialog==null)return;
-  if(clearDialogClosed!=null)dialog.OnClose-=clearDialogClosed;
+  if(clearDialogClosed!=null)dialog.remove_OnClose(clearDialogClosed);
   clearDialogClosed=null;TryCleanup(()=>dialog.Decline(),"clear confirmation");
  }
- void Notify(string text)
+ [HideFromIl2Cpp] void Notify(string text)
  {
   try{EFT.Communications.NotificationManager.DisplaySingletonWarningNotification(text);}
   catch(Exception ex){owner.NativeUiCleanupWarning("settings notification",ex);}
  }
- RectTransform Stack(Transform parent,string name)
+ [HideFromIl2Cpp] RectTransform Stack(Transform parent,string name)
  {
   var rect=NativeUiKit.Rect(name,parent);var layout=rect.gameObject.AddComponent<VerticalLayoutGroup>();layout.spacing=5;
   layout.childControlWidth=layout.childControlHeight=true;layout.childForceExpandWidth=true;layout.childForceExpandHeight=false;return rect;
  }
- void AddIcon(RectTransform rect,string template)
+ [HideFromIl2Cpp] void AddIcon(RectTransform rect,string template)
  {
   var image=kit.Image(rect,Color.white);image.preserveAspect=true;icons.Add((image,template));
  }
- internal void Present(ItemContext itemContext)
+ [HideFromIl2Cpp] internal void Present(ItemContext itemContext)
  {
   if(retired)return;
   if(WindowContext!=null&&gameObject.activeSelf){WindowContext.SetSelected();return;}
-  if(!ReferenceEquals(itemContext.Item,Box)||BindingEpoch!=owner.UiEpoch||!owner.CurrentUiCase(Box))
+  if(!Il2CppCompat.Same(itemContext.Item,Box)||BindingEpoch!=owner.UiEpoch||!owner.CurrentUiCase(Box))
    throw new InvalidOperationException(Loc.T("箱子已变化，请重新打开设置。","The case changed; reopen the settings."));
   context=host.Show(Box,itemContext,owner.Controller!,kit.Context,GameSettingsGroup.EPriorityWindowMode.Disabled);
-  shown=true;context.OnClose+=NativeClosed;kit.Context.RegisterWindow(host,context);
+  shown=true;nativeClosedAction=(Il2CppSystem.Action)NativeClosed;context.add_OnClose(nativeClosedAction);kit.Context.RegisterWindow(host,context);
   if(host._sortPanel!=null)host._sortPanel.gameObject.SetActive(false);
   // SearchableView is attached to the GridWindow root in the actual prefab.
   // Hide its child widgets, never its GameObject (that would hide the whole host).
@@ -149,7 +148,7 @@ public sealed class CaseSettingsWindow : MonoBehaviour
   BuildBody();Refresh();LayoutRebuilder.ForceRebuildLayoutImmediate(host.WindowTransform);host.CorrectPosition();
   owner.Trace("Native shell shown; independent context; priority targeting disabled");
  }
- internal void Refresh()
+ [HideFromIl2Cpp] internal void Refresh()
  {
   if(retired||WindowContext==null||!gameObject.activeSelf)return;
   if(BindingEpoch!=owner.UiEpoch||!owner.CurrentUiCase(Box)){Retire();return;}
@@ -170,8 +169,8 @@ public sealed class CaseSettingsWindow : MonoBehaviour
     {
      var tpl=template;var row=kit.Row(seeds,49,"WhitelistItem");kit.Image(row,new Color32(31,34,30,230));
      var iconRect=NativeUiKit.Rect("Icon",row);NativeUiKit.At(iconRect,6,3,42,42);AddIcon(iconRect,tpl);
-     var name=kit.Text(row,owner.Name(tpl),16);NativeUiKit.At((RectTransform)name.transform,60,10,382,30);
-     var remove=kit.Button(row,Loc.T("移除","Remove"),()=>owner.ChangeCase(Box,r=>r.whitelist.templateIds.Remove(tpl)));NativeUiKit.At((RectTransform)remove.transform,458,8,80,32);
+     var name=kit.Text(row,owner.Name(tpl),16);NativeUiKit.At(name.transform.Cast<RectTransform>(),60,10,382,30);
+     var remove=kit.Button(row,Loc.T("移除","Remove"),()=>owner.ChangeCase(Box,r=>r.whitelist.templateIds.Remove(tpl)));NativeUiKit.At(remove.transform.Cast<RectTransform>(),458,8,80,32);
     }
    }
   }
@@ -190,25 +189,25 @@ public sealed class CaseSettingsWindow : MonoBehaviour
   }
   form.gameObject.SetActive(owner.Ready);
   footer.text=owner.UiFooter;
-  if(layoutDirty)LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)form.parent);
+  if(layoutDirty)LayoutRebuilder.ForceRebuildLayoutImmediate(form.parent.Cast<RectTransform>());
   foreach(var entry in icons)
   {
    if(entry.image==null)continue;var sprite=owner.Icon(entry.template)?.Sprite;
    entry.image.sprite=sprite;entry.image.color=sprite!=null?Color.white:Color.clear;
   }
  }
- void NativeClosed()
+ [HideFromIl2Cpp] void NativeClosed()
  {
   if(retired)return;retired=true;shown=false;CloseClearConfirmation();
-  if(context!=null)context.OnClose-=NativeClosed;
-  context=null;owner.ForgetCaseWindow(this);Object.Destroy(gameObject);
+  if(context!=null&&nativeClosedAction!=null)context.remove_OnClose(nativeClosedAction);
+  nativeClosedAction=null;context=null;owner.ForgetCaseWindow(this);Object.Destroy(gameObject);
  }
- internal void Retire()
+ [HideFromIl2Cpp] internal void Retire()
  {
   if(retired)return;retired=true;CloseClearConfirmation();
   CloseNative();owner.ForgetCaseWindow(this);Object.Destroy(gameObject);
  }
- void CloseNative()
+ [HideFromIl2Cpp] void CloseNative()
  {
   try
   {
@@ -218,25 +217,29 @@ public sealed class CaseSettingsWindow : MonoBehaviour
   catch(Exception ex){owner.NativeUiCleanupWarning("close",ex);CleanupPartialShow();}
   finally
   {
-   if(context!=null)context.OnClose-=NativeClosed;
-   context=null;shown=false;
+   if(context!=null&&nativeClosedAction!=null)context.remove_OnClose(nativeClosedAction);
+   nativeClosedAction=null;context=null;shown=false;
   }
  }
- void CleanupPartialShow()
+ [HideFromIl2Cpp] void CleanupPartialShow()
  {
-  if(ReferenceEquals(host,null))return;
+  if(host==null)return;
   var partial=host.WindowContext??context;
   // Unhook recursive native Close before disposing an incompletely shown host.
-  if(partial!=null){partial.OnClose-=host.Close;partial.OnClose-=NativeClosed;}
-  TryCleanup(()=>{var bound=NativeOwner(host);if(bound!=null)bound.UnregisterView(host);},"owner");
-  TryCleanup(()=>((UIParent)NativeUi.GetValue(host)).Dispose(),"UI disposables");
+  if(partial!=null)
+  {
+   if(nativeClosedAction!=null)partial.remove_OnClose(nativeClosedAction);
+   partial.OnCloseField=null;
+  }
+  TryCleanup(()=>{var bound=host._itemOwner;if(bound!=null)bound.UnregisterView(host.TryCast<EFT.IItemRelatedView>());},"owner");
+  TryCleanup(()=>host.UI?.Dispose(),"UI disposables");
   TryCleanup(()=>{if(host._searchableView!=null)host._searchableView.Close();},"search UI");
   TryCleanup(()=>partial?.Close(),"context");host.WindowContext=null;
-  TryCleanup(()=>{var grids=Grids(host);if(grids!=null){grids.gameObject.SetActive(false);Object.Destroy(grids.gameObject);}Grids(host)=null!;},"generated grids");
+  TryCleanup(()=>{var grids=host._containedGrids;if(grids!=null){grids.gameObject.SetActive(false);Object.Destroy(grids.gameObject);}host._containedGrids=null;},"generated grids");
   // Keep the owner reachable until all native UI/context disposables have finished.
-  TryCleanup(()=>NativeOwner(host)=null!,"owner reference");
+  TryCleanup(()=>host._itemOwner=null,"owner reference");
  }
- void TryCleanup(Action action,string phase)
+ [HideFromIl2Cpp] void TryCleanup(Action action,string phase)
  {
   try{action();}catch(Exception ex){owner.NativeUiCleanupWarning(phase,ex);}
  }

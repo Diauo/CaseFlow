@@ -2,7 +2,7 @@
 
 Learn what belongs in each stash case, then gather every matching loose item into it with one click.
 
-**Version 1.0.0** · SPT 4.1.6 / EFT 0.16.9.40743 · Client-side BepInEx plugin · MIT
+**Version 2.0.0** · SPT 5.0.x (BepInEx 6 / IL2CPP) · Client-side BepInEx plugin · MIT
 
 CaseFlow watches what you drag into a container and remembers it as a whitelist entry for **that specific container instance**. Press the button (or `Left Ctrl+K`) and it moves matching loose items from your stash into the containers you enabled. Ammunition merges, and every quantity is verified against the game's own inventory transactions before it is counted.
 
@@ -22,7 +22,7 @@ The interface is a clone of Tarkov's own container window and buttons — same f
 
 Close EFT first.
 
-1. Extract `CaseFlow-1.0.0.zip` into your SPT game root. The only payload is:
+1. Extract `CaseFlow-2.0.0.zip` into your SPT 5.0 game root. The only payload is:
    `BepInEx/plugins/CaseFlow/CaseFlow.Client.dll`
 2. Configuration lives in `BepInEx/config/com.caseflow.quickstack*`. Keep those files to preserve rules across upgrades.
 
@@ -73,17 +73,22 @@ Close EFT, then delete `BepInEx/plugins/CaseFlow/`. CaseFlow adds no fields to y
 
 ## Build from source
 
-Requires .NET SDK 10 (`netstandard2.1` client, `net10.0` tests).
+Requires **.NET 10 SDK** and a local **SPT 5.0 installation** (default `E:\Games\SPT_EFT_5.0`; override with `-p:SptDir=<path>`).
 
-1. Put legally obtained SPT 4.1.6 reference assemblies in `refs/client/` — the matching `hollowed.dll` (assembly identity `Assembly-CSharp`), BepInEx/Harmony/SPT libraries and the Unity dependencies the project references. Reference binaries are deliberately not distributed here.
-2. Run `DOTNET=/path/to/dotnet bash build.sh`. Builds, tests and packaging must all pass; the script never deploys or restarts anything.
-3. `dist/CaseFlow-1.0.0.zip` and its checksum land in `dist/`.
+1. Compile references are read from that SPT 5.0 install: `BepInEx\core`, `BepInEx\interop` and `BepInEx\plugins\sptushonka`. No reference binaries are stored in this repository.
+2. Run `DOTNET=/path/to/dotnet bash build.sh` (Linux / Git Bash) or `build-client.cmd` (Windows). Builds, pure/contract tests and packaging must all pass; the scripts never deploy or restart anything.
+3. `dist/CaseFlow-2.0.0.zip` and its checksum land in `dist/`.
 
-On Windows, `build-client.cmd` builds only the client, which is all a UI change needs. The unpackaged `src/CaseFlow.Server` project is an unused storage backend and is not part of a release.
+The client targets `net10.0` (BepInEx 6 / IL2CPP). The client is the complete mod; the unpackaged `src/CaseFlow.Server` project is an optional storage backend and is not part of the release.
+
+## Version history
+
+- **2.0.0** — SPT 5.0 port (BepInEx 6 + IL2CPP + SPTushonka): `BasePlugin` entry, `ModulePatch` hooks, IL2CPP-safe identity checks, `net10.0` client and server.
+- **1.0.0** — last SPT 4.1.6 release (frozen).
 
 ## Verification boundary
 
-Compilation, pure-state tests and source contracts are not in-game acceptance. Harmony activation, real drag provenance, UI geometry and persistence across a game restart were exercised on the author's own installation before this release, but your mod list may differ. If something looks wrong, enable **诊断日志 / Debug Logging** in the F12 window and check `BepInEx/LogOutput.log`.
+Compilation, the C# test suite and source contracts are not in-game acceptance. The SPT 5.0 port passes the build and the C# tests; in-game acceptance of 2.0.0 is still pending. If something looks wrong, enable **诊断日志 / Debug Logging** in the F12 window and check `BepInEx/LogOutput.log`.
 
 ## License
 

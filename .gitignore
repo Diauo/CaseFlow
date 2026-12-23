@@ -1,7 +1,10 @@
 **/bin/
 **/obj/
 refs/
+evidence/native*/
+evidence/runtime/
 dist/
 .nuget/
 __pycache__/
 *.pyc
+evidence/*

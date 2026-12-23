@@ -1,9 +1,10 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using EFT.UI;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 using Object=UnityEngine.Object;
 namespace CaseFlow;
@@ -34,11 +35,12 @@ internal sealed class NativeUiKit : IDisposable
   {
    try
    {
-    osFont=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei","Microsoft YaHei UI","SimSun"},20);
+    osFont=Font.CreateDynamicFontFromOSFont(new Il2CppStringArray(new[]{"Microsoft YaHei","Microsoft YaHei UI","SimSun"}),20);
     if(osFont==null||!osFont.dynamic)throw new InvalidOperationException(Loc.T("系统中文字体不可用。","No system CJK font is available."));
     ownedFont=TMP_FontAsset.CreateFontAsset(osFont);
     if(ownedFont==null)throw new InvalidOperationException(Loc.T("中文字体图集创建失败。","Failed to create the CJK font atlas."));
-    ownedFont.fallbackFontAssetTable=new List<TMP_FontAsset>{FontAsset};FontAsset=ownedFont;
+    var fallbacks=new Il2CppSystem.Collections.Generic.List<TMP_FontAsset>();fallbacks.Add(FontAsset);
+    ownedFont.fallbackFontAssetTable=fallbacks;FontAsset=ownedFont;
    }
    catch{Dispose();throw;}
   }
@@ -51,7 +53,8 @@ internal sealed class NativeUiKit : IDisposable
  }
  internal static RectTransform Rect(string name,Transform parent)
  {
-  var go=new GameObject(name,typeof(RectTransform));go.layer=parent.gameObject.layer;go.transform.SetParent(parent,false);return (RectTransform)go.transform;
+  var go=new GameObject(name);go.layer=parent.gameObject.layer;
+  var rect=go.AddComponent<RectTransform>();rect.SetParent(parent,false);return rect;
  }
  internal static void Fill(RectTransform rect,float left=0,float top=0,float right=0,float bottom=0)
  {
@@ -72,7 +75,7 @@ internal sealed class NativeUiKit : IDisposable
  {
   var rect=Rect("Text",parent);var label=rect.gameObject.AddComponent<TextMeshProUGUI>();
   label.font=FontAsset;label.fontSize=size;label.color=color??Ink;label.text=text;label.richText=false;
-  label.enableWordWrapping=true;label.overflowMode=TextOverflowModes.Ellipsis;label.raycastTarget=false;
+  label.textWrappingMode=TextWrappingModes.Normal;label.overflowMode=TextOverflowModes.Ellipsis;label.raycastTarget=false;
   return label;
  }
  internal RectTransform Row(Transform parent,float height,string name="Row")
@@ -82,7 +85,7 @@ internal sealed class NativeUiKit : IDisposable
  }
  internal TextMeshProUGUI Note(Transform parent,string text,float height=48,Color? color=null)
  {
-  var row=Row(parent,height,"Note");var label=Text(row,text,15,color??Muted);Fill((RectTransform)label.transform,2,2,2,2);return label;
+  var row=Row(parent,height,"Note");var label=Text(row,text,15,color??Muted);Fill(label.transform.Cast<RectTransform>(),2,2,2,2);return label;
  }
  internal DefaultUIButton Button(Transform parent,string text,Action action)
  {
@@ -93,12 +96,12 @@ internal sealed class NativeUiKit : IDisposable
   foreach(var label in button.GetComponentsInChildren<TextMeshProUGUI>(true))
   {label.font=FontAsset;label.richText=false;}
   var fitter=button.GetComponent<ContentSizeFitter>();if(fitter!=null)fitter.enabled=false;
-  button.OnClick.AddListener(()=>{if(button.Interactable)action();});
+  button.OnClick.AddListener((UnityAction)(()=>{if(button.Interactable)action();}));
   button.transform.SetParent(parent,false);Object.Destroy(staging.gameObject);button.gameObject.SetActive(true);button.Interactable=true;return button;
  }
  internal DefaultUIButton ActionRow(Transform parent,string text,Action action)
  {
-  var row=Row(parent,36,"Action");var button=Button(row,text,action);Fill((RectTransform)button.transform,0,1,0,1);return button;
+  var row=Row(parent,36,"Action");var button=Button(row,text,action);Fill(button.transform.Cast<RectTransform>(),0,1,0,1);return button;
  }
  internal UpdatableToggle Toggle(Transform parent,string text,Action<bool> action)
  {
@@ -106,8 +109,8 @@ internal sealed class NativeUiKit : IDisposable
   var image=Image(background,new Color32(36,39,35,255),HeaderSprite,true);
   var markRect=Rect("Checked",background);Fill(markRect,4,4,4,4);var mark=Image(markRect,Accent);
   var toggle=row.gameObject.AddComponent<UpdatableToggle>();toggle.targetGraphic=image;toggle.graphic=mark;
-  toggle.transition=Selectable.Transition.ColorTint;toggle.SetIsOnWithoutNotify(false);toggle.Bind(action);
-  var label=Text(row,text,17);Fill((RectTransform)label.transform,34,8,4,4);
+  toggle.transition=Selectable.Transition.ColorTint;toggle.SetIsOnWithoutNotify(false);toggle.Bind((Il2CppSystem.Action<bool>)action);
+  var label=Text(row,text,17);Fill(label.transform.Cast<RectTransform>(),34,8,4,4);
   // The whole row is clickable, not just the small square.
   Image(row,Color.clear,null,true);
   return toggle;

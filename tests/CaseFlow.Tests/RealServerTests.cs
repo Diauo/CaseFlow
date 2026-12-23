@@ -1,7 +1,8 @@
 using System.IO.Compression;
 using System.Net.Http;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using CaseFlow;
-using Newtonsoft.Json.Linq;
 internal static class RealServerTests
 {
  public static async Task Run(string url,string profile)
@@ -28,7 +29,7 @@ internal static class RealServerTests
    var storage=new FlowStorage(root,url,profile,p=>Request(p,null),(p,b)=>Request(p,b));
    var doc=await storage.Load();long before=doc.revision;long ack=await storage.Save(doc);
    if(ack!=before+1||doc.revision!=before||storage.Mode!=StorageMode.Server)throw new Exception("Real native storage save contract failed");
-   var loaded=await storage.Load();if(loaded.revision!=ack||!JToken.DeepEquals(JToken.FromObject(loaded.containers),JToken.FromObject(doc.containers)))throw new Exception("Real native storage readback differs");
+   var loaded=await storage.Load();if(loaded.revision!=ack||!JsonNode.DeepEquals(JsonNode.Parse(JsonSerializer.Serialize(loaded.containers)),JsonNode.Parse(JsonSerializer.Serialize(doc.containers))))throw new Exception("Real native storage readback differs");
    if(File.Exists(storage.LocalPath))throw new Exception("Server-authoritative save wrote a local authority file");
    Console.WriteLine("PASS: production FlowStorage selects actual isolated SPT server and saves with exact native acknowledgement");
    Console.WriteLine("PASS: production FlowStorage actual HTTP readback equals saved rules with no local authority writes");

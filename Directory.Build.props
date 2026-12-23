@@ -3,5 +3,6 @@
     <Deterministic>true</Deterministic>
     <!-- Keep a verified binary byte-stable when the source is committed. -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <SptDir Condition="'$(SptDir)'==''">E:\Games\SPT_EFT_5.0</SptDir>
   </PropertyGroup>
 </Project>

@@ -3,15 +3,15 @@ using System.Reflection;
 using EFT.InventoryLogic;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 namespace CaseFlow;
 internal static class CaseBadgePatches
 {
- static readonly AccessTools.FieldRef<ItemView,ItemController> Controller=AccessTools.FieldRefAccess<ItemView,ItemController>("ItemController");
  internal static void Enable(){new Initialized().Enable();new Rebinding().Enable();new Retiring().Enable();}
  static void Detach(ItemView instance)
  {
-  if(instance is not GridItemView view)return;
+  var view=Il2CppCompat.TryCast<GridItemView>(instance);
+  if(view==null)return;
   try{var badge=view.GetComponent<CaseBadgeView>();if(badge!=null)badge.Detach();}
   catch(Exception ex){Plugin.Instance?.DisableBadgeUi(ex);}
  }
@@ -20,9 +20,10 @@ internal static class CaseBadgePatches
   protected override MethodBase GetTargetMethod()=>AccessTools.Method(typeof(ItemView),nameof(ItemView.Init));
   [PatchPostfix] static void Postfix(ItemView __instance)
   {
-   if(__instance is not GridItemView view)return;
+   var view=Il2CppCompat.TryCast<GridItemView>(__instance);
+   if(view==null)return;
    var plugin=Plugin.Instance;if(plugin==null)return;
-   try{var controller=Controller(view);if(controller!=null)plugin.TrackBadge(view,controller);}
+   try{var controller=view.ItemController;if(controller!=null)plugin.TrackBadge(view,controller);}
    catch(Exception ex){plugin.DisableBadgeUi(ex);}
   }
  }
