@@ -43,7 +43,7 @@ public sealed class CaseFlowPlugin : BasePlugin
 }
 public sealed partial class Plugin : MonoBehaviour
 {
- public const string Guid="com.caseflow.quickstack";
+ public const string Guid="com.rz99.caseflow";
  internal static Plugin? Instance;
  internal ManualLogSource Logger=null!;
  internal ConfigFile Config=null!;

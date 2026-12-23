@@ -24,7 +24,7 @@ Close EFT first.
 
 1. Extract `CaseFlow-2.0.0.zip` into your SPT 5.0 game root. The only payload is:
    `BepInEx/plugins/CaseFlow/CaseFlow.Client.dll`
-2. Configuration lives in `BepInEx/config/com.caseflow.quickstack*`. Keep those files to preserve rules across upgrades.
+2. Configuration lives in `BepInEx/config/com.rz99.caseflow.cfg` and `BepInEx/config/com.caseflow.quickstack/`. Keep those files to preserve your rules across upgrades.
 
 That is the whole mod — nothing else to install.
 
@@ -52,10 +52,10 @@ When several cases qualify, exact whitelist matches win over generalized ones; w
 
 ## Storage and recovery
 
-Working GUID: `com.caseflow.quickstack`.
+Working GUID: `com.rz99.caseflow`.
 
-- Storage: `BepInEx/config/com.caseflow.quickstack/<key>/<profileId>.json`.
-- Hotkey and debug switches: `BepInEx/config/com.caseflow.quickstack.cfg`.
+- Storage: `BepInEx/config/com.caseflow.quickstack/<key>/<profileId>.json` (folder name unchanged since 1.0.0).
+- Hotkey and debug switches: `BepInEx/config/com.rz99.caseflow.cfg`.
 
 Saves are written as an atomic flushed temp file plus rename, and a save counts only when its revision is acknowledged.
 
